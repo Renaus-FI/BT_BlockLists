@@ -1,0 +1,11 @@
+[Unit]
+Description=Sync and apply BitTorrent IP blocklist and trackers
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/bt-blocklist-sync
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
