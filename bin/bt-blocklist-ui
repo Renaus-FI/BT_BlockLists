@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Unified GUI/TUI entrypoint for bt-blocklist-ui."""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+_SCRIPT_DIR = Path(__file__).resolve().parent
+_CANDIDATES = [
+    _SCRIPT_DIR.parent,
+    _SCRIPT_DIR.parent / "lib" / "bt-blocklist-sync",
+    Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")) / "bt-blocklist-sync",
+    Path.home() / ".local" / "lib" / "bt-blocklist-sync",
+]
+for _cand in _CANDIDATES:
+    if (_cand / "bt_automation").is_dir() and str(_cand) not in sys.path:
+        sys.path.insert(0, str(_cand))
+        break
+
+from bt_automation.ui import main  # noqa: E402
+
+if __name__ == "__main__":
+    raise SystemExit(main())

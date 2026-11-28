@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - "feat/**"
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Lint shell scripts with ShellCheck
+        run: |
+          shellcheck --version
+          shell_files=()
+          while IFS= read -r -d '' f; do
+            first_line="$(head -n 1 "$f" || true)"
+            if [[ "$first_line" =~ ^#!.*(bash|sh) ]]; then
+              shell_files+=("$f")
+            fi
+          done < <(find . -maxdepth 4 -type f \( -name "install.sh" -o -path "./bin/*" -o -path "./schedulers/*" -o -path "./scripts/*" \) -print0)
+          echo "Checking shell files: ${shell_files[*]}"
+          shellcheck "${shell_files[@]}"
+
+      - name: Compile-check all Python files
+        run: |
+          python3 -m py_compile bt_automation/*.py tests/*.py bin/bt-blocklist-sync bin/bt-blocklist-ui
+
+      - name: Run unit and integration tests
+        run: |
+          python3 -m unittest discover -s tests -v
+
+      - name: Headless UI self-check
+        run: |
+          chmod +x bin/bt-blocklist-sync bin/bt-blocklist-ui
+          ./bin/bt-blocklist-ui --check
+
+      - name: Hygiene check (no personal /home paths or __pycache__)
+        run: |
+          ! git ls-files | grep -E "__pycache__|\.pyc$"
+          ! grep -rnE "/home/[a-zA-Z0-9._-]+" bt_automation/ bin/ config/ systemd/ schedulers/ docs/ tests/ install.sh README.md
